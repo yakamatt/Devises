@@ -49,6 +49,10 @@ button { cursor: pointer; touch-action: manipulation; }
 #total { text-align: center; font-size: 1rem; color: #f3efd9; padding-bottom: .2rem; }
 #total:empty { display: none; }
 
+/* iOS does not reliably report the keyboard height, so while typing the fields move up under the header. */
+#header { order: -2; }
+#exact:focus-within { order: -1; padding-bottom: 0; }
+
 #status { position: fixed; inset: 40% 0 auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: #1e1d22; text-align: center; }
 
 dialog {

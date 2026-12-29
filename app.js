@@ -80,12 +80,6 @@ for (const b of $('ops').children) {
   };
 }
 // iOS lays the keyboard over the page: fit the app into what stays visible.
-// Only while it is up: the reported height is too short on an installed iOS app.
-visualViewport?.addEventListener('resize', () => {
-  const keyboard = innerHeight - visualViewport.height > 150;
-  document.body.style.height = keyboard ? `${visualViewport.height}px` : '';
-  scrollTo(0, 0);
-});
 
 async function refresh() {
   if (state.rates && Date.now() < state.next) return;
