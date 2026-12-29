@@ -40,6 +40,9 @@ export function cleanRates(data) {
 }
 
 const fr = max => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: max });
+// No K/M suffix nor grouping: the value sits in an input and must stay readable by calc().
+export const formatField = n => new Intl.NumberFormat('fr-FR',
+  { useGrouping: false, maximumFractionDigits: n >= 1 || n === 0 ? 2 : 6 }).format(n);
 export function formatSource(n) {
   if (n >= 1e9) return fr(3).format(n / 1e9) + 'Md';
   if (n >= 1e6) return fr(4).format(n / 1e6) + 'M';

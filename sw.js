@@ -1,5 +1,5 @@
 // App shell only; the rates live in localStorage.
-const CACHE = 'devises-v3';
+const CACHE = 'devises-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(

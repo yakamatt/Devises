@@ -1,4 +1,4 @@
-import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, calc, cleanRates, formatSource, formatTarget } from './logic.js';
+import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, calc, cleanRates, formatSource, formatTarget, formatField } from './logic.js';
 
 const API = 'https://open.er-api.com/v6/latest/EUR';
 const $ = id => document.getElementById(id);
@@ -45,27 +45,45 @@ function render() {
   convert();
 }
 
+// Either field can be typed in; the other one shows the conversion.
+let typed = $('amount');
 function convert() {
-  const text = $('amount').value, n = calc(text), r = rate();
-  $('result').textContent = n !== null && r ? formatTarget(n * r) : '—';
-  $('total').textContent = n !== null && /[-+−×÷*/]/.test(text)
-    ? `= ${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(n)} ${state.from}` : '';
+  const reverse = typed === $('converted');
+  const other = reverse ? $('amount') : $('converted');
+  const n = calc(typed.value), r = rate();
+  other.value = n !== null && r ? formatField(reverse ? n / r : n * r) : '';
+  $('total').textContent = n !== null && /[-+−×÷*/]/.test(typed.value)
+    ? `= ${formatField(n)} ${reverse ? state.to : state.from}` : '';
+  $('total').style.gridColumn = reverse ? 2 : 1;
+  for (const [input, code] of [[$('amount'), state.from], [$('converted'), state.to]]) {
+    input.placeholder = code;
+    input.setAttribute('aria-label', `Montant en ${code}`);
+  }
+}
+for (const input of [$('amount'), $('converted')]) {
+  input.onfocus = () => {
+    if (typed === input) return;
+    typed.value = input.value = '';
+    typed = input;
+    convert();
+  };
+  input.oninput = convert;
+  input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
 }
 // The iOS decimal keypad has no operators. Cancelling mousedown keeps the keyboard open.
 for (const b of $('ops').children) {
   b.onmousedown = e => e.preventDefault();
   b.onclick = () => {
-    const input = $('amount');
-    input.setRangeText(b.textContent, input.selectionStart, input.selectionEnd, 'end');
-    input.focus();
+    typed.setRangeText(b.textContent, typed.selectionStart, typed.selectionEnd, 'end');
+    typed.focus();
     convert();
   };
 }
-$('amount').oninput = convert;
-$('amount').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 // iOS lays the keyboard over the page: fit the app into what stays visible.
+// Only while it is up: the reported height is too short on an installed iOS app.
 visualViewport?.addEventListener('resize', () => {
-  document.body.style.height = `${visualViewport.height}px`;
+  const keyboard = innerHeight - visualViewport.height > 150;
+  document.body.style.height = keyboard ? `${visualViewport.height}px` : '';
   scrollTo(0, 0);
 });
 
@@ -101,7 +119,7 @@ function scale(d) {
   render();
 }
 addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]') || e.target === $('amount')) return;
+  if (document.querySelector('dialog[open]') || e.target.closest('#exact')) return;
   if (e.key === 'ArrowRight') scale(1);
   if (e.key === 'ArrowLeft') scale(-1);
 });

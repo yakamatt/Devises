@@ -3,7 +3,7 @@
 Convertisseur de devises hors ligne (PWA, sans dépendance ni build).
 
 - Glisser à gauche / droite : montants ×10 / ÷10.
-- Champ « Montant » en bas : conversion exacte, avec + − × ÷ (touches au-dessus du champ).
+- Champs en bas : conversion exacte dans les deux sens, avec + − × ÷ (touches au-dessus du champ).
 - Toucher une ligne : montants intermédiaires (toucher à nouveau pour revenir).
 - Toucher l'en-tête : taux, taux personnalisé, intervertir, choisir les devises.
 - Taux : [Exchange Rate API](https://www.exchangerate-api.com) (gratuit, sans clé, mise à jour quotidienne), conservés sur l'appareil.
