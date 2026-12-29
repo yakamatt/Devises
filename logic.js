@@ -17,6 +17,20 @@ export function parseRate(text) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// "12,5+3×2" → 18.5. × and ÷ bind first; a trailing operator is ignored while typing.
+export function calc(text) {
+  const s = String(text).replace(/\s/g, '').replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/')
+    .replace(/−/g, '-').replace(/[-+*/.]+$/, '');
+  if (!/^(\d+(\.\d*)?|\.\d+)([-+*/](\d+(\.\d*)?|\.\d+))*$/.test(s)) return null;
+  const total = s.split(/(?=[-+])/).reduce((sum, term) => {
+    const [first, ...rest] = term.replace(/^[-+]/, '').split(/(?=[*/])/);
+    const value = rest.reduce((v, f) => f[0] === '*' ? v * f.slice(1) : v / f.slice(1), Number(first));
+    return term[0] === '-' ? sum - value : sum + value;
+  }, 0);
+  const n = +total.toPrecision(12);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 // Keep only well-formed entries of the API answer; null if unusable.
 export function cleanRates(data) {
   if (data?.result !== 'success') return null;

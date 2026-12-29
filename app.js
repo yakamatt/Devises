@@ -1,4 +1,4 @@
-import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, cleanRates, formatSource, formatTarget } from './logic.js';
+import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, calc, cleanRates, formatSource, formatTarget } from './logic.js';
 
 const API = 'https://open.er-api.com/v6/latest/EUR';
 const $ = id => document.getElementById(id);
@@ -46,8 +46,20 @@ function render() {
 }
 
 function convert() {
-  const n = parseRate($('amount').value), r = rate();
-  $('result').textContent = n && r ? formatTarget(n * r) : '—';
+  const text = $('amount').value, n = calc(text), r = rate();
+  $('result').textContent = n !== null && r ? formatTarget(n * r) : '—';
+  $('total').textContent = n !== null && /[-+−×÷*/]/.test(text)
+    ? `= ${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(n)} ${state.from}` : '';
+}
+// The iOS decimal keypad has no operators. Cancelling mousedown keeps the keyboard open.
+for (const b of $('ops').children) {
+  b.onmousedown = e => e.preventDefault();
+  b.onclick = () => {
+    const input = $('amount');
+    input.setRangeText(b.textContent, input.selectionStart, input.selectionEnd, 'end');
+    input.focus();
+    convert();
+  };
 }
 $('amount').oninput = convert;
 $('amount').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
