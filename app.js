@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const load = () => {
   try { return JSON.parse(localStorage.getItem('devises')) ?? {}; } catch { return {}; }
 };
-const state = { from: 'USD', to: 'EUR', exp: 1, custom: {}, rates: null, updated: 0, next: 0, ...load() };
+const state = { from: 'USD', to: 'EUR', exp: 1, custom: {}, fav: [], rates: null, updated: 0, next: 0, ...load() };
 let open = null; // amount of the opened row
 const save = () => {
   try { localStorage.setItem('devises', JSON.stringify(state)); } catch { /* private mode */ }
@@ -174,8 +174,10 @@ const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 function list() {
   const q = plain($('search').value.trim());
   const codes = Object.keys(state.rates ?? { EUR: 1, USD: 1 }).sort();
+  const starred = c => state.fav.includes(c);
   $('codes').replaceChildren(...codes
     .filter(c => plain(`${c} ${names.of(c)}`).includes(q))
+    .sort((a, b) => starred(b) - starred(a)) // favourites first, each group stays alphabetical
     .map(c => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -189,7 +191,19 @@ function list() {
         state[side] = c;
         open = null; save(); render(); picker.close();
       };
-      return b;
+      const star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'star';
+      star.textContent = starred(c) ? '★' : '☆';
+      star.setAttribute('aria-pressed', starred(c));
+      star.setAttribute('aria-label', `${c} en favori`);
+      star.onclick = () => {
+        state.fav = starred(c) ? state.fav.filter(f => f !== c) : [...state.fav, c];
+        save(); list();
+      };
+      const line = document.createElement('div');
+      line.append(b, star);
+      return line;
     }));
 }
 function pick(s) {

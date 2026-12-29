@@ -73,6 +73,8 @@ input { display: block; width: 100%; margin: .8rem 0; padding: .7rem; font-size:
 .sides button { text-align: center; }
 #picker button[aria-pressed="true"] { background: #727f81; color: #fff; }
 #codes { flex: 1; overflow-y: auto; }
+#codes > div { display: flex; }
+#picker #codes .star { flex: none; width: 3.5rem; text-align: center; font-size: 1.5rem; color: #e8ad5c; background: none; }
 #codes strong { display: inline-block; width: 3.5rem; font-weight: 600; color: #e8ad5c; }
 
 /* Installed on iOS with a translucent status bar, 100% stops short of the screen bottom (white band). */
