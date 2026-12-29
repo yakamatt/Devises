@@ -1,6 +1,6 @@
 // node test.mjs
 import assert from 'node:assert/strict';
-import { rows, crossRate, parseRate, calc, cleanRates, formatSource, formatTarget, formatField } from './logic.js';
+import { rows, crossRate, parseRate, calc, cleanRates, formatSource, formatTarget, formatField, group } from './logic.js';
 
 assert.deepEqual(rows(1), [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
 assert.deepEqual(rows(2, 300).slice(0, 3), [300, 310, 320]);
@@ -21,6 +21,8 @@ assert.equal(formatSource(1100), '1,1K');
 assert.equal(formatTarget(936.35), '936,35');
 assert.equal(formatTarget(9.3635), '9,36');
 assert.equal(formatTarget(0.0093635), '0,00936');
-assert.equal(formatField(1234567.891), '1234567,89');
+assert.equal(formatField(1234567.891), '1\u202f234\u202f567,89');
+assert.equal(group('100000+2500,12345'), '100\u202f000+2\u202f500,12345');
+assert.equal(group('10\u202f0000'), '100\u202f000');
 assert.equal(calc(formatField(1234567.891)), 1234567.89);
 console.log('ok');

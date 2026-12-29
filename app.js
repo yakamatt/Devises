@@ -1,4 +1,4 @@
-import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, calc, cleanRates, formatSource, formatTarget, formatField } from './logic.js';
+import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, calc, group, cleanRates, formatSource, formatTarget, formatField } from './logic.js';
 
 const API = 'https://open.er-api.com/v6/latest/EUR';
 const $ = id => document.getElementById(id);
@@ -45,6 +45,16 @@ function render() {
   convert();
 }
 
+// Regroup the digits, keeping the caret after the same character.
+function regroup(input) {
+  let left = input.value.slice(0, input.selectionStart).replace(/\s/g, '').length;
+  const value = group(input.value);
+  let at = 0;
+  while (left && at < value.length) if (!/\s/.test(value[at++])) left--;
+  input.value = input.dataset.last = value;
+  input.setSelectionRange(at, at);
+}
+
 // Either field can be typed in; the other one shows the conversion.
 let typed = $('amount');
 function convert() {
@@ -67,7 +77,16 @@ for (const input of [$('amount'), $('converted')]) {
     typed = input;
     convert();
   };
-  input.oninput = convert;
+  input.oninput = e => {
+    // Backspace over a separator would only see it come back: delete the digit before it too.
+    const bare = s => s.replace(/\s/g, '');
+    const at = input.selectionStart;
+    if (e.inputType === 'deleteContentBackward' && bare(input.value) === bare(input.dataset.last ?? '')) {
+      input.setRangeText('', Math.max(0, at - 1), at, 'end');
+    }
+    regroup(input);
+    convert();
+  };
   input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
 }
 // The iOS decimal keypad has no operators. Cancelling mousedown keeps the keyboard open.
@@ -75,6 +94,7 @@ for (const b of $('ops').children) {
   b.onmousedown = e => e.preventDefault();
   b.onclick = () => {
     typed.setRangeText(b.textContent, typed.selectionStart, typed.selectionEnd, 'end');
+    regroup(typed);
     typed.focus();
     convert();
   };

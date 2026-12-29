@@ -40,9 +40,12 @@ export function cleanRates(data) {
 }
 
 const fr = max => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: max });
-// No K/M suffix nor grouping: the value sits in an input and must stay readable by calc().
+// Thousands separator in what is being typed; digits after a comma stay as they are.
+export const group = text => String(text).replace(/\s/g, '').replace(/(^|[^\d,.])(\d+)/g,
+  (_, before, digits) => before + digits.replace(/\B(?=(\d{3})+$)/g, '\u202f'));
+// No K/M suffix: the value sits in an input and must stay readable by calc().
 export const formatField = n => new Intl.NumberFormat('fr-FR',
-  { useGrouping: false, maximumFractionDigits: n >= 1 || n === 0 ? 2 : 6 }).format(n);
+  { maximumFractionDigits: n >= 1 || n === 0 ? 2 : 6 }).format(n);
 export function formatSource(n) {
   if (n >= 1e9) return fr(3).format(n / 1e9) + 'Md';
   if (n >= 1e6) return fr(4).format(n / 1e6) + 'M';
