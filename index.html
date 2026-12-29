@@ -16,6 +16,10 @@
 <body>
 <button id="header" aria-label="Taux et devises"><span id="from"></span><span id="to"></span></button>
 <main id="rows"></main>
+<footer id="exact">
+  <input id="amount" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Montant" aria-label="Montant exact à convertir">
+  <output id="result" for="amount" aria-live="polite"></output>
+</footer>
 <p id="status" role="status" hidden>Aucun taux enregistré. Connectez-vous une fois à Internet.</p>
 
 <dialog id="sheet">

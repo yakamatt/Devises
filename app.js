@@ -42,7 +42,20 @@ function render() {
       { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : 'Connectez-vous une fois à Internet';
   $('reset').hidden = !state.custom[pair()];
+  convert();
 }
+
+function convert() {
+  const n = parseRate($('amount').value), r = rate();
+  $('result').textContent = n && r ? formatTarget(n * r) : '—';
+}
+$('amount').oninput = convert;
+$('amount').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+// iOS lays the keyboard over the page: fit the app into what stays visible.
+visualViewport?.addEventListener('resize', () => {
+  document.body.style.height = `${visualViewport.height}px`;
+  scrollTo(0, 0);
+});
 
 async function refresh() {
   if (state.rates && Date.now() < state.next) return;
@@ -76,7 +89,7 @@ function scale(d) {
   render();
 }
 addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]') || e.target === $('amount')) return;
   if (e.key === 'ArrowRight') scale(1);
   if (e.key === 'ArrowLeft') scale(-1);
 });
