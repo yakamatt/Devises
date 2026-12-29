@@ -1,0 +1,157 @@
+import { MIN_EXP, MAX_EXP, rows, crossRate, parseRate, cleanRates, formatSource, formatTarget } from './logic.js';
+
+const API = 'https://open.er-api.com/v6/latest/EUR';
+const $ = id => document.getElementById(id);
+
+const load = () => {
+  try { return JSON.parse(localStorage.getItem('devises')) ?? {}; } catch { return {}; }
+};
+const state = { from: 'USD', to: 'EUR', exp: 1, custom: {}, rates: null, updated: 0, next: 0, ...load() };
+let open = null; // amount of the opened row
+const save = () => {
+  try { localStorage.setItem('devises', JSON.stringify(state)); } catch { /* private mode */ }
+};
+
+const pair = () => `${state.from}/${state.to}`;
+const rate = () => state.custom[pair()] ?? crossRate(state.rates, state.from, state.to);
+
+function render() {
+  const r = rate();
+  $('from').textContent = state.from;
+  $('to').textContent = state.to + (state.custom[pair()] ? ' *' : '');
+  $('rows').replaceChildren(...rows(state.exp, open).map((amount, i) => {
+    const row = document.createElement('button');
+    row.className = 'row' + (open !== null && i ? ' sub' : '');
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = formatSource(amount);
+    b.textContent = r ? formatTarget(amount * r) : '—';
+    row.append(a, b);
+    row.onclick = () => {
+      if (swiped) return;
+      open = open === null && state.exp > MIN_EXP ? amount : null;
+      render();
+    };
+    return row;
+  }));
+  $('status').hidden = !!r;
+  $('rate').textContent = r
+    ? `1 ${state.from} → ${new Intl.NumberFormat('fr-FR', { maximumSignificantDigits: 5 }).format(r)} ${state.to}`
+    : 'Aucun taux disponible';
+  $('date').textContent = state.custom[pair()] ? 'Taux personnalisé'
+    : state.updated ? 'Mise à jour : ' + new Date(state.updated).toLocaleString('fr-FR',
+      { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : 'Connectez-vous une fois à Internet';
+  $('reset').hidden = !state.custom[pair()];
+}
+
+async function refresh() {
+  if (state.rates && Date.now() < state.next) return;
+  try {
+    const data = await (await fetch(API, { cache: 'no-store' })).json();
+    const rates = cleanRates(data);
+    if (!rates) return;
+    state.rates = rates;
+    state.updated = data.time_last_update_unix * 1000;
+    state.next = data.time_next_update_unix * 1000;
+    save();
+    render();
+  } catch { /* offline: keep the stored rates */ }
+}
+
+// Horizontal swipe changes the order of magnitude.
+let start = null, swiped = false;
+$('rows').addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; swiped = false; });
+$('rows').addEventListener('pointerup', e => {
+  if (!start) return;
+  const dx = e.clientX - start[0], dy = e.clientY - start[1];
+  start = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+  swiped = true;
+  scale(dx < 0 ? 1 : -1);
+});
+function scale(d) {
+  state.exp = Math.min(MAX_EXP, Math.max(MIN_EXP, state.exp + d));
+  open = null;
+  save();
+  render();
+}
+addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  if (e.key === 'ArrowRight') scale(1);
+  if (e.key === 'ArrowLeft') scale(-1);
+});
+
+const sheet = $('sheet'), picker = $('picker'), editor = $('editor');
+for (const d of [sheet, picker, editor]) d.onclick = e => { if (e.target === d) d.close(); };
+$('header').onclick = () => sheet.showModal();
+$('cancel').onclick = () => sheet.close();
+$('swap').onclick = () => {
+  [state.from, state.to] = [state.to, state.from];
+  open = null; save(); render(); sheet.close();
+};
+
+$('custom').onclick = () => {
+  sheet.close();
+  $('editorLabel').textContent = `1 ${state.from} = ? ${state.to}`;
+  $('value').value = rate() ? String(+rate().toPrecision(6)).replace('.', ',') : '';
+  $('value').setCustomValidity('');
+  editor.showModal();
+};
+$('value').oninput = () => $('value').setCustomValidity('');
+$('editorForm').onsubmit = e => {
+  const n = parseRate($('value').value);
+  if (!n) {
+    e.preventDefault();
+    $('value').setCustomValidity('Entrez un nombre positif');
+    $('value').reportValidity();
+    return;
+  }
+  state.custom[pair()] = n; save(); render();
+};
+$('editorCancel').onclick = () => editor.close();
+$('reset').onclick = () => { delete state.custom[pair()]; save(); render(); sheet.close(); };
+
+let side = 'from';
+const names = new Intl.DisplayNames(['fr'], { type: 'currency' });
+const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function list() {
+  const q = plain($('search').value.trim());
+  const codes = Object.keys(state.rates ?? { EUR: 1, USD: 1 }).sort();
+  $('codes').replaceChildren(...codes
+    .filter(c => plain(`${c} ${names.of(c)}`).includes(q))
+    .map(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', c === state[side]);
+      const code = document.createElement('strong');
+      code.textContent = c;
+      b.append(code, ` ${names.of(c)}`);
+      b.onclick = () => {
+        const other = side === 'from' ? 'to' : 'from';
+        if (c === state[other]) state[other] = state[side];
+        state[side] = c;
+        open = null; save(); render(); picker.close();
+      };
+      return b;
+    }));
+}
+function pick(s) {
+  side = s;
+  $('pickFrom').setAttribute('aria-pressed', s === 'from');
+  $('pickTo').setAttribute('aria-pressed', s === 'to');
+  $('pickFrom').textContent = `De : ${state.from}`;
+  $('pickTo').textContent = `Vers : ${state.to}`;
+  list();
+}
+$('choose').onclick = () => { sheet.close(); $('search').value = ''; pick('from'); picker.showModal(); };
+$('pickFrom').onclick = () => pick('from');
+$('pickTo').onclick = () => pick('to');
+$('search').oninput = list;
+$('close').onclick = () => picker.close();
+
+render();
+refresh();
+addEventListener('online', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+navigator.serviceWorker?.register('sw.js');
+navigator.storage?.persist?.();

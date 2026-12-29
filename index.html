@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1d22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Devises">
+<title>Devises</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<button id="header" aria-label="Taux et devises"><span id="from"></span><span id="to"></span></button>
+<main id="rows"></main>
+<p id="status" role="status" hidden>Aucun taux enregistré. Connectez-vous une fois à Internet.</p>
+
+<dialog id="sheet">
+  <p id="rate"></p>
+  <p id="date"></p>
+  <button id="custom">✎ Établir le taux personnalisé…</button>
+  <button id="reset">↺ Revenir au taux du marché</button>
+  <button id="swap">⇄ Intervertir</button>
+  <button id="choose">≡ Choisir d'autres…</button>
+  <button id="cancel">Annuler</button>
+  <a href="https://www.exchangerate-api.com" rel="noopener">Rates By Exchange Rate API</a>
+</dialog>
+
+<dialog id="editor">
+  <form method="dialog" id="editorForm">
+    <label id="editorLabel" for="value"></label>
+    <input id="value" inputmode="decimal" autocomplete="off">
+    <button>Enregistrer</button>
+    <button type="button" id="editorCancel">Annuler</button>
+  </form>
+</dialog>
+
+<dialog id="picker" aria-label="Choisir les devises">
+  <div class="sides"><button id="pickFrom"></button><button id="pickTo"></button></div>
+  <input id="search" type="search" placeholder="Rechercher une devise" aria-label="Rechercher une devise">
+  <div id="codes"></div>
+  <button id="close">Fermer</button>
+</dialog>
+</body>
+</html>
